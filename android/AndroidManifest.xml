@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- =====================================================================
+     MATTER, Android NativeActivity manifest
+     =====================================================================
+     The APK carries no Java code (android:hasCode="false"): the launcher
+     starts android.app.NativeActivity, which loads lib/<abi>/libmain.so
+     (android.app.lib_name=main) and hands control to raylib's
+     android_main().  The label is a literal string, so no resource table
+     is needed (aapt2 link + zip is the whole packaging pipeline).
+
+     landscape      the laboratory is a wide layout (2272x1080 emulator,
+                    2400x1080 phones)
+     theme          Theme.NoTitleBar.Fullscreen hides the status bar; the
+                    navigation bar is not hidden (see
+                    docs/verify_android/REPORT.md, system bars)
+     configChanges  keep the activity alive across window/inset changes
+     ===================================================================== -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.arcnova.matter"
+    android:versionCode="13"
+    android:versionName="2.13.0">
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34" />
+    <uses-feature android:glEsVersion="0x00020000" android:required="true" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="true" />
+    <application
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="MATTER"
+        android:hasCode="false"
+        android:extractNativeLibs="true"
+        android:allowBackup="false"
+        android:debuggable="true"
+        android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+        <activity
+            android:name="android.app.NativeActivity"
+            android:exported="true"
+            android:screenOrientation="landscape"
+            android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout|uiMode|density"
+            android:launchMode="singleTask">
+            <meta-data android:name="android.app.lib_name" android:value="main" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

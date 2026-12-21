@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MATTER</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<style>
+  html, body { margin: 0; height: 100%; background: #05080b; overflow: hidden;
+               font-family: "Segoe UI", Tahoma, sans-serif; color: #9fb3c8; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  /* The canvas always matches the viewport.  The QUALITY setting never
+     resizes it: the game renders the world into a reduced offscreen target
+     and blits it up, while the panels/HUD are drawn into the canvas at
+     native resolution (no CSS scaling, so text is never resampled). */
+  canvas { display: block; outline: none; background: #05080b;
+           width: 100vw; height: 100vh; max-width: none; max-height: none; }
+  #overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+             justify-content: center; background: rgba(5, 8, 11, 0.94); cursor: pointer; z-index: 10;
+             transition: opacity 0.25s ease; }
+  #overlay.hide { opacity: 0; pointer-events: none; }
+  #overlay h1 { font-size: 26px; letter-spacing: 0.2em; margin: 0 0 12px; color: #d3ecff; font-weight: 600; }
+  #overlay p { margin: 0; font-size: 14px; color: #7f97ad; letter-spacing: 0.04em; }
+  #bar { width: 240px; height: 4px; background: #12202b; margin-top: 22px; border-radius: 2px; overflow: hidden; }
+  #fill { height: 100%; width: 0; background: #7ce3c8; transition: width 0.15s linear; }
+  #overlay .tip { margin-top: 14px; font-size: 12px; color: #6e8aa0; letter-spacing: 0.03em; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas></div>
+<div id="overlay">
+  <h1>MATTER</h1>
+  <p id="stat">Loading&hellip;</p>
+  <div id="bar"><div id="fill"></div></div>
+  <p class="tip">click to focus &middot; sound starts after a click &middot; settings persist in this browser</p>
+</div>
+<script>
+  // ---------------------------------------------------------------------
+  //  MATTER web shell
+  //  Based on Tools/wasm/shell.html.  Additions, all web-only:
+  //   * matter.cfg (MEMFS "/matter.cfg") is mirrored to localStorage, so
+  //     settings, panel layout and MAX PARTICLES / SIM ACCURACY survive a
+  //     reload.  MEMFS itself is per-session; the mirror is what persists.
+  //     The native build still writes matter.cfg next to the executable.
+  //   * /verify and /shots are created in MEMFS so the game's existing
+  //     relative writes (config, world save, F12 screenshots, logs) work
+  //     instead of failing on a missing directory.
+  // ---------------------------------------------------------------------
+  var CFG_KEY = 'matter.cfg';
+  var lastCfg = null;
+
+  function cfgRead() {
+    try {
+      var FS = Module.FS;
+      if (!FS || !FS.analyzePath('/matter.cfg').exists) return null;
+      var bytes = FS.readFile('/matter.cfg');
+      var s = '';
+      for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+      return s;
+    } catch (e) { return null; }
+  }
+
+  function cfgStore() {
+    var s = cfgRead();
+    if (s === null || s === lastCfg) return;
+    lastCfg = s;
+    try { localStorage.setItem(CFG_KEY, s); } catch (e) {}
+  }
+
+  var Module = {
+    canvas: (function () { return document.getElementById('canvas'); })(),
+    print: function (text) { if (text) console.log(text); },
+    printErr: function (text) { if (text) console.warn(text); },
+    preRun: [function () {
+      try {
+        var FS = Module.FS;
+        ['/verify', '/shots', '/assets'].forEach(function (d) {
+          try { FS.mkdir(d); } catch (e) {}
+        });
+        var saved = null;
+        try { saved = localStorage.getItem(CFG_KEY); } catch (e) {}
+        if (saved) {
+          FS.writeFile('/matter.cfg', saved);
+          lastCfg = saved;
+        }
+      } catch (e) {}
+    }],
+    setStatus: function (text) {
+      var p = document.getElementById('stat');
+      if (p && text) p.textContent = text;
+    },
+    onRuntimeInitialized: function () {
+      // settings are written on exit / layout changes; poll and mirror them
+      setInterval(cfgStore, 1000);
+      window.addEventListener('pagehide', cfgStore);
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden') cfgStore();
+      });
+
+      // -----------------------------------------------------------------
+      //  Boot handshake.  main() returns quickly on web; the world settle
+      //  and soundtrack bake are pumped from loading frames while this
+      //  overlay stays up (the C side calls mat_web_loading for progress
+      //  and mat_web_ready when it is safe to show the game).
+      //  ?auto=1 is only used by the headless screenshot tests, so the
+      //  overlay is dismissed as soon as the boot completes; a real
+      //  visitor clicks, which also unlocks WebAudio.
+      // -----------------------------------------------------------------
+      var overlay = document.getElementById('overlay');
+      var fill = document.getElementById('fill');
+      var stat = document.getElementById('stat');
+      var canvas = document.getElementById('canvas');
+      var auto = location.search.indexOf('auto=1') >= 0;
+      var ready = false;
+      var wants = false;
+
+      function hideOverlay() { overlay.classList.add('hide'); }
+
+      window.__matReadyNow = function () {
+        ready = true;
+        window.__matReady = true;
+        fill.style.width = '100%';
+        stat.textContent = 'Click to start';
+        if (auto || wants) hideOverlay();
+      };
+
+      overlay.onclick = function () {
+        wants = true;
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) { window.__dshAudio = window.__dshAudio || new AC(); window.__dshAudio.resume(); }
+        } catch (e) {}
+        if (ready) hideOverlay();
+        if (canvas && canvas.focus) canvas.focus();
+      };
+    }
+  };
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

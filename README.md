@@ -72,4 +72,4 @@ See [BUILDING.md](BUILDING.md). In short: `build.bat` builds the Windows executa
 - Built with [raylib](https://www.raylib.com/).
 - Fonts: Anonymous Pro (UI) and DejaVu Sans Bold (body) — licences in [`web/assets/LICENSE-ui-font.txt`](web/assets/LICENSE-ui-font.txt) and [`android/assets/fonts/LICENSE-body-font.txt`](android/assets/fonts/LICENSE-body-font.txt).
 
-Source is published for viewing; see [LICENSE.md](LICENSE.md). The compiled game is available on [itch.io](https://arcnovaofficial.itch.io/matter).
+Source is licensed under the [MIT License](LICENSE.md); third-party notices and asset terms are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The compiled game is available on [itch.io](https://arcnovaofficial.itch.io/matter).
